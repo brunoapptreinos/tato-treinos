@@ -94,6 +94,20 @@ header,#barra,#nav,#opcoes,#chips,#digitar{flex:none}
 header{padding-right:112px}
 :fullscreen #app{max-width:none;width:100%}
 @media (max-width:480px){#btn-tela{right:62px;padding:0 10px;font-size:14px}header{padding-right:102px}}
+
+/* 2026-12-26 Bruno: imagens aproveitam o espaco vazio, sem estourar */
+#app:has(#opcoes>.opcao.emoji,#opcoes>.opcao.fig,#opcoes>.opcao.img) #cena{flex:0 1 auto}
+#opcoes:has(>.opcao.emoji,>.opcao.fig,>.opcao.img){flex:1 1 auto;min-height:0;grid-auto-rows:1fr;align-content:stretch}
+.opcao.emoji,.opcao.fig,.opcao.img{height:100%;min-height:0;font-size:min(26dvh,38vw,240px)}
+.opcao.emoji svg,.opcao.fig svg,.opcao.img svg{height:min(30dvh,42vw,260px);max-height:88%;width:auto;max-width:94%}
+#emoji,#cenaimg{font-size:min(34dvh,62vw,260px)}
+#cenaimg.pequeno{font-size:min(18dvh,34vw,140px)}
+#cenaimg svg,#emoji svg{height:min(40dvh,78vw,340px);max-width:92vw}
+#grade{flex:1 1 auto;min-height:0;grid-auto-rows:1fr;align-content:stretch}
+.tile{min-height:0;height:100%}
+.tile .em{font-size:min(11dvh,20vw,96px)}
+.tile svg{height:min(13dvh,24vw,110px);width:auto;max-width:94%}
+@media (orientation:landscape){.opcao.emoji,.opcao.fig,.opcao.img{font-size:min(34dvh,26vw,240px)}}
 </style></head><body>
 <div id="app"></div>
 <button id="btn-tela" aria-label="Ampliar para a tela cheia">⛶ Ampliar</button>
@@ -241,12 +255,17 @@ function ajustarCena(){
     let n;try{n=[...new Intl.Segmenter('pt',{granularity:'grapheme'}).segment(txt)].filter(s=>s.segment.trim()).length}
     catch(e){n=[...txt.replace(/\s/g,'')].length}
     n=Math.max(1,n);
-    let base=el.id==='emoji2'?Math.min(h*.36,w*.68,280):Math.min(h*.20,w*.36,140);
-    if(el.classList.contains('pequeno'))base=Math.min(h*.12,w*.22,80);
-    if(el.id!=='emoji2'&&nOps>=5)base=Math.min(base,h*.14,w*.26,100);
-    if(el.id!=='emoji2'&&h<=640)base=Math.min(base,h*.15,w*.30,110);
+    let base=el.id==='emoji2'?Math.min(h*.52,w*.80,380):Math.min(h*.34,w*.62,260);
+    if(el.classList.contains('pequeno'))base=Math.min(h*.18,w*.34,140);
+    if(el.id!=='emoji2'&&nOps>=5)base=Math.min(base,h*.22,w*.40,170);
+    if(el.id!=='emoji2'&&h<=640)base=Math.min(base,h*.26,w*.48,190);
     el.style.fontSize=Math.floor(Math.min(base,(w*.92)/(n*1.08)))+'px';
   });
+  document.querySelectorAll('.opcao.emoji,.opcao.fig,.opcao.img').forEach(el=>{/* opcao imagem ocupa a celula */
+    if(el.querySelector('svg'))return;const txt=(el.textContent||'').replace(/[\u2713\u2717]/g,'').trim();if(!txt)return;
+    let n;try{n=[...new Intl.Segmenter('pt',{granularity:'grapheme'}).segment(txt)].filter(x=>x.segment.trim()).length}catch(e){n=[...txt.replace(/\s/g,'')].length}
+    n=Math.max(1,n);const cw=el.clientWidth||w/2,ch=el.clientHeight||h/4;
+    el.style.fontSize=Math.floor(Math.max(40,Math.min(ch*.74,(cw*.92)/(n*1.08),260)))+'px';});
 }
 new MutationObserver(()=>requestAnimationFrame(ajustarCena)).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('resize',ajustarCena);ajustarCena();
