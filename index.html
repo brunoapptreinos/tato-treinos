@@ -258,7 +258,19 @@ function responder(btn,it){
   const ok=btn.dataset.ok==='1',fb=document.getElementById('feedback');
   if(primeiras[pos]===undefined){primeiras[pos]=ok?'acerto':'erro';atualizarRegistro()}
   if(ok){
-    travado=true;btn.classList.add('certa');btn.textContent='✓ '+btn.textContent;
+    /* Bruno 2026-12-26: pergunta com mais de uma certa so avanca depois de
+       tocar todas as certas (errada tenta de novo); todas certas = qualquer uma */
+    const _certas=app.querySelectorAll('.opcao[data-ok="1"]').length;
+    const _erradas=app.querySelectorAll('.opcao[data-ok="0"]').length;
+    if(_certas>1&&_erradas>0&&!btn.classList.contains('certa')){
+      btn.classList.add('certa');btn.disabled=true;
+      if(!btn.textContent.startsWith('✓'))btn.textContent='✓ '+btn.textContent;
+      const _feitas=app.querySelectorAll('.opcao.certa').length;
+      if(_feitas<_certas){fb.className='ok';
+        fb.textContent='Isso! Tem mais '+(_certas-_feitas===1?'uma certa':'certas')+'. Continue.';
+        beep(true);return;}
+    }
+    travado=true;btn.classList.add('certa');if(!btn.textContent.startsWith('✓'))btn.textContent='✓ '+btn.textContent;
     fb.className='ok';fb.textContent='Isso, acertou! '+it.explicacao;beep(true);
     app.querySelectorAll('.opcao').forEach(b=>b.disabled=true);
     setTimeout(()=>{pos++;mostrar()},1900);
