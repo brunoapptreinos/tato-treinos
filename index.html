@@ -263,8 +263,11 @@ function responder(btn,it){
     const _certas=app.querySelectorAll('.opcao[data-ok="1"]').length;
     const _erradas=app.querySelectorAll('.opcao[data-ok="0"]').length;
     if(_certas>1&&_erradas>0&&!btn.classList.contains('certa')){
-      btn.classList.add('certa');btn.disabled=true;
-      if(!btn.textContent.startsWith('✓'))btn.textContent='✓ '+btn.textContent;
+      /* opcao certa repetida identica no original: tocar uma marca as iguais */
+      const _txt=btn.textContent.replace(/^✓ /,'');
+      app.querySelectorAll('.opcao[data-ok="1"]').forEach(b=>{
+        if(b.textContent.replace(/^✓ /,'')===_txt){b.classList.add('certa');b.disabled=true;
+          if(!b.textContent.startsWith('✓'))b.textContent='✓ '+b.textContent;}});
       const _feitas=app.querySelectorAll('.opcao.certa').length;
       if(_feitas<_certas){fb.className='ok';
         fb.textContent='Isso! Tem mais '+(_certas-_feitas===1?'uma certa':'certas')+'. Continue.';
