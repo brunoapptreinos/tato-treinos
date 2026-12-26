@@ -89,11 +89,18 @@ header,#barra,#nav,#opcoes,#chips,#digitar{flex:none}
 @media (max-width:380px){#app{padding-left:10px;padding-right:10px}#titulo{font-size:14px}.opcao{padding-left:10px;padding-right:10px}}
 @media (max-height:640px){#emoji,#cenaimg{font-size:min(15dvh,30vw,110px)}#balao{padding:10px 14px;font-size:clamp(17px,3.4dvh,25px)}.opcao{min-height:50px;padding:8px 12px}#feedback{min-height:24px}.navbtn{min-height:48px}}
 @media (max-height:560px){#emoji{font-size:18dvh}.opcao{min-height:52px}}
+
+#btn-tela{position:fixed;top:calc(10px + env(safe-area-inset-top));right:66px;z-index:25;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid #7fb3e8;background:#fff;font-size:15px;font-weight:800;color:#1d2b3a;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+header{padding-right:112px}
+:fullscreen #app{max-width:none;width:100%}
+@media (max-width:480px){#btn-tela{right:62px;padding:0 10px;font-size:14px}header{padding-right:102px}}
 </style></head><body>
 <div id="app"></div>
+<button id="btn-tela" aria-label="Ampliar para a tela cheia">⛶ Ampliar</button>
+
 <div id="painel"><div class="caixa">
 <h2>Aplicador</h2><div id="registro"></div>
-<button class="navbtn" id="p-ampliar">🔍 Ampliar</button>
+<button class="navbtn" id="p-ampliar">🔍 Ampliar estímulo</button>
 <button class="navbtn" id="p-virar">Virar página ➜</button>
 <button class="navbtn" id="p-embaralhar">🔀 Embaralhar de novo</button>
 <button class="navbtn" id="p-som">🔇 Som: desligado</button>
@@ -210,6 +217,10 @@ document.getElementById('p-embaralhar').onclick=()=>{fecharPainel();if(conjunto)
 document.getElementById('p-conjuntos').onclick=()=>{fecharPainel();if(treino)location.hash=treino.slug};
 document.getElementById('p-menu').onclick=()=>{fecharPainel();location.hash=''};
 document.getElementById('p-som').onclick=e=>{som=!som;e.target.textContent=som?'🔊 Som: ligado':'🔇 Som: desligado'};
+const btnTela=document.getElementById('btn-tela');
+function rotuloTela(){btnTela.textContent=document.fullscreenElement?'⛶ Reduzir':'⛶ Ampliar';btnTela.setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Ampliar para a tela cheia')}
+btnTela.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}rotuloTela()};
+document.addEventListener('fullscreenchange',rotuloTela);
 document.getElementById('p-ampliar').onclick=()=>{
   fecharPainel();if(!conjunto||pos>=ordem.length)return;const it=itemAtual();
   document.getElementById('emoji2').textContent=it.emoji;
