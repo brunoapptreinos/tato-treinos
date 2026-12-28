@@ -148,9 +148,13 @@ function embaralhar(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor
    balanceada entre as posições, sem repetir a da pergunta anterior (com 2
    opções, sem 3 iguais seguidas, para não virar alternância previsível).
    O arranjo das opções é sorteado uma vez por abertura: voltar/avançar
-   página não muda a posição no meio do conjunto. */
+   página não muda a posição no meio do conjunto. A sequência de posições
+   da certa também é lembrada: a abertura seguinte nunca repete a anterior
+   quando há alternativa (Bruno 2026-12-28, literatura: alvo varia a cada
+   tentativa — cachorro, gato, papagaio — cada estímulo o mesmo tanto,
+   posição da certa balanceada sem repetir a anterior). */
 const _ultimaRand={};
-function _lerRand(k){try{return localStorage.getItem('treino-rand:'+k)}catch(e){return _ultimaRand[k]||null}}
+function _lerRand(k){try{return localStorage.getItem('treino-rand:'+k)||_ultimaRand[k]||null}catch(e){return _ultimaRand[k]||null}}
 function _gravarRand(k,v){_ultimaRand[k]=v;try{localStorage.setItem('treino-rand:'+k,v)}catch(e){}}
 function embaralharIndices(n,chave){
   if(n<2)return [...Array(n).keys()];
@@ -164,13 +168,43 @@ function embaralharIndices(n,chave){
     if(s!==ident&&s!==ultima&&(n<3||p[0]!==ultimoPrimeiro))break;
     p=embaralhar(p);
   }
+  if(p.join(',')===ident||p.join(',')===ultima||p[0]===ultimoPrimeiro){
+    /* garantia determinística se o sorteio insistir (n>=3) */
+    for(const r of [1,2,n-1]){const q=[...Array(n).keys()].map(i=>(i+r)%n);
+      if(q.join(',')!==ident&&q.join(',')!==ultima&&q[0]!==ultimoPrimeiro){p=q;break}}
+  }
   _gravarRand(chave,p.join(','));return p;
 }
 function embaralharDiferente(a,chave){
   return embaralharIndices(a.length,chave).map(i=>a[i]);
 }
 let _opsProntas={};
+function _assinaturaOpcoes(){
+  const pos=[],full=[];
+  ordem.forEach(idx=>{const it=conjunto.itens[idx];const ops=(it&&it.opcoes)||[];
+    if(ops.length<2||!_opsProntas[idx]){pos.push('-');full.push('-');return}
+    const arr=_opsProntas[idx];
+    pos.push(arr.map((o,i)=>o.ok?i:-1).filter(i=>i>=0).join('+'));
+    full.push(arr.map(o=>ops.indexOf(o)).join('.'));});
+  return pos.join(',')+'|'+full.join(';');
+}
 function prepararOpcoes(){
+  if(!conjunto||!conjunto.itens){_opsProntas={};return}
+  const chave=treino.slug+'/'+conjunto.ordem+'/opcoes';
+  const anterior=_lerRand(chave);
+  const posAnterior=anterior?anterior.split('|')[0]:null;
+  let reserva=null,reservaAss=null;
+  for(let tent=0;tent<300;tent++){
+    _prepararOpcoesUmaVez();
+    const ass=_assinaturaOpcoes(),posSeq=ass.split('|')[0];
+    if(!reserva||posSeq!==posAnterior){reserva=_opsProntas;reservaAss=ass;}
+    if(ass!==anterior&&posSeq!==posAnterior){
+      _gravarRand(chave,ass);return;}
+  }
+  /* sem alternativa (ex.: 1 item/1 posição possível): usa a melhor reserva */
+  _opsProntas=reserva;_gravarRand(chave,reservaAss);
+}
+function _prepararOpcoesUmaVez(){
   _opsProntas={};if(!conjunto||!conjunto.itens)return;
   const contagem={};let posAnterior=-1,conjAnterior='',corrida=0;
   ordem.forEach(idx=>{
@@ -200,7 +234,7 @@ function prepararOpcoes(){
     }
     if(arr._alvo>=0){const n=ops.length;contagem[n][arr._alvo]++;
       corrida=arr._alvo===posAnterior?corrida+1:1;posAnterior=arr._alvo;conjAnterior='';}
-    else{conjAnterior=arr._conj||'';posAnterior=-1;corrida=0;}
+    else{conjAnterior=arr._conj||'';/* mantem posAnterior: a proxima certa unica nao repete a ultima posicao */}
     _opsProntas[idx]=arr;
   });
 }
